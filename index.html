@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102b46">
+  <title>SGP-SEC | Super English Center</title>
+  <link rel="stylesheet" href="assets/styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script defer src="assets/app.js"></script>
+</head>
+<body>
+  <div id="login-screen" class="login-wrap">
+    <section class="login-card">
+      <div class="brand-mark">SEC</div>
+      <p class="eyebrow">SUPER ENGLISH CENTER</p>
+      <h1>SGP-SEC</h1>
+      <p class="muted">Sistema de Gestão Pedagógica</p>
+      <form id="login-form">
+        <label for="email">E-mail</label>
+        <input id="email" type="email" autocomplete="username" placeholder="O teu e-mail" required>
+        <label for="password">Palavra-passe</label>
+        <input id="password" type="password" autocomplete="current-password" placeholder="A tua palavra-passe" required>
+        <button class="primary-btn" type="submit">Iniciar sessão</button>
+        <p id="login-message" class="message" aria-live="polite"></p>
+      </form>
+      <p class="login-foot">Learning by Doing</p>
+    </section>
+  </div>
+
+  <div id="app-screen" class="app-shell" hidden>
+    <aside class="sidebar" id="sidebar">
+      <div class="side-brand">
+        <div class="brand-mark small">SEC</div>
+        <div><strong>SGP-SEC</strong><small>Learning by Doing</small></div>
+      </div>
+      <nav class="nav-list" aria-label="Navegação principal">
+        <button class="nav-item active" data-page="overview">▦ <span>Visão geral</span></button>
+        <button class="nav-item" data-page="students">♙ <span>Estudantes</span></button>
+        <button class="nav-item" data-page="classes">▤ <span>Turmas</span></button>
+        <button class="nav-item" data-page="enrollments">＋ <span>Matrículas</span></button>
+        <button class="nav-item" data-page="attendance">✓ <span>Assiduidade</span></button>
+        <button class="nav-item" data-page="payments">◇ <span>Pagamentos</span></button>
+        <button class="nav-item" data-page="reports">▥ <span>Relatórios</span></button>
+      </nav>
+      <div class="sidebar-bottom">
+        <span class="status-dot"></span><span>Ligação à aplicação</span>
+        <button id="logout-btn" class="logout-btn">Terminar sessão</button>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <button id="menu-toggle" class="menu-toggle" aria-label="Abrir menu">☰</button>
+        <div><span class="eyebrow">SUPER ENGLISH CENTER</span><h2 id="page-title">Visão geral</h2></div>
+        <div class="user-chip"><span class="avatar">SEC</span><span id="user-email">Utilizador</span></div>
+      </header>
+      <section id="page-content" class="content">
+        <div class="welcome-panel">
+          <div><p class="eyebrow light">PAINEL DE CONTROLO</p><h1>Bem-vindo ao SGP-SEC</h1><p>Gestão pedagógica do Super English Center.</p></div>
+          <div class="welcome-icon">SEC</div>
+        </div>
+        <div class="section-heading"><div><h3>Áreas do sistema</h3><p class="muted">Acede aos módulos de gestão.</p></div></div>
+        <div class="module-grid">
+          <button class="module-card" data-page="students"><span class="module-icon">♙</span><strong>Estudantes</strong><small>Cadastro e consulta</small></button>
+          <button class="module-card" data-page="classes"><span class="module-icon">▤</span><strong>Turmas</strong><small>Níveis e turnos</small></button>
+          <button class="module-card" data-page="enrollments"><span class="module-icon">＋</span><strong>Matrículas</strong><small>Inscrições e reconfirmações</small></button>
+          <button class="module-card" data-page="attendance"><span class="module-icon">✓</span><strong>Assiduidade</strong><small>Presenças e faltas</small></button>
+          <button class="module-card" data-page="payments"><span class="module-icon">◇</span><strong>Pagamentos</strong><small>Mensalidades e recibos</small></button>
+          <button class="module-card" data-page="reports"><span class="module-icon">▥</span><strong>Relatórios</strong><small>Consulta de informação</small></button>
+        </div>
+        <div class="notice"><strong>Nota de configuração</strong><p>Esta versão disponibiliza a interface inicial e o acesso por autenticação Supabase. Os módulos operacionais devem ser ligados às tabelas e funções já existentes no projecto antes de serem usados com dados reais.</p></div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

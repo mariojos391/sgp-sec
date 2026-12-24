@@ -42,7 +42,13 @@
       pageContent.innerHTML = `<div class="empty-page"><h3>${labels[page]}</h3><p>A área visual está preparada. A operação deste módulo ainda precisa de ser ligada às tabelas e funções correspondentes do projecto Supabase. Não introduzas dados reais nesta versão inicial.</p><p>O próximo passo de desenvolvimento é ligar este ecrã à estrutura já existente, sem recriar tabelas.</p></div>`;
     }
   }
+  pageContent.addEventListener("click", (event) => {
+    const card = event.target.closest("[data-page]");
+    if (!card || !pageContent.contains(card)) return;
 
+    renderPage(card.dataset.page);
+    document.getElementById("sidebar").classList.remove("open");
+  });
   if (!window.supabase || !configReady()) {
     showLogin("Configuração do Supabase em falta. Consulta o ficheiro LEIA-ME antes de iniciar sessão.");
     loginForm.addEventListener("submit", e => { e.preventDefault(); showLogin("Primeiro configura a URL e a chave pública no ficheiro config.js."); });

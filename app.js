@@ -1,6 +1,7 @@
 
 (() => {
   const cfg = window.SGP_SEC_CONFIG || {};
+
   const loginScreen = document.getElementById("login-screen");
   const appScreen = document.getElementById("app-screen");
   const loginForm = document.getElementById("login-form");
@@ -80,7 +81,7 @@
         <div class="module-grid">
           ${Object.entries(labels).filter(([k]) => k !== "overview")
             .map(([k, v]) => `
-              <button class="module-card" data-page="${k}">
+              <button type="button" class="module-card" data-page="${k}">
                 <span class="module-icon">
                   ${({students:"♙",classes:"▤",enrollments:"＋",
                     attendance:"✓",payments:"◇",reports:"▥"})[k]}
@@ -107,7 +108,7 @@
     } else {
       pageContent.innerHTML = `
         <div class="empty-page">
-          <h3>${labels[page]}</h3>
+          <h3>${labels[page] || "Módulo"}</h3>
           <p>Este módulo ainda está em desenvolvimento.</p>
           <p>Será ligado às tabelas e funções existentes no Supabase.</p>
         </div>`;
@@ -121,7 +122,7 @@
           <h3>Gestão de estudantes</h3>
           <p class="muted">Consulta e pesquisa dos cadastros existentes.</p>
         </div>
-        <button class="btn-primary" data-action="new-student">
+        <button type="button" class="btn-primary" data-action="new-student">
           + Novo estudante
         </button>
       </div>
@@ -143,19 +144,26 @@
       `)
       .order("full_name", { ascending: true });
 
+    const message = document.getElementById("students-message");
+
+    if (!message) return;
+
     if (error) {
-      document.getElementById("students-message").textContent =
+      message.textContent =
         "Não foi possível carregar os estudantes: " + error.message;
       return;
     }
 
     studentsCache = data || [];
-    document.getElementById("students-message").textContent =
+
+    message.textContent =
       `Total de estudantes encontrados: ${studentsCache.length}`;
 
     displayStudents(studentsCache);
 
-    document.getElementById("student-search").addEventListener("input", e => {
+    const search = document.getElementById("student-search");
+
+    search.addEventListener("input", e => {
       const term = e.target.value.trim().toLowerCase();
 
       const filtered = studentsCache.filter(s =>
@@ -198,7 +206,7 @@
                 <td>${escapeHTML(s.phone || "—")}</td>
                 <td>${escapeHTML(statusLabel(s.status))}</td>
                 <td>
-                  <button data-action="edit-student"
+                  <button type="button" data-action="edit-student"
                     data-id="${escapeHTML(s.id)}">
                     Consultar / Editar
                   </button>
@@ -307,14 +315,29 @@
 
         <p id="student-form-message"></p>
       </form>`;
+
+    const studentForm = document.getElementById("student-form");
+
+    if (studentForm && student) {
+      studentForm.dataset.studentId = student.id;
+    }
   }
 
   function nullable(value) {
-    const v = value.trim();
+    const v = String(value ?? "").trim();
     return v === "" ? null : v;
   }
 
+  // Navegação e acções dos módulos
   pageContent.addEventListener("click", async event => {
+    const pageButton = event.target.closest("[data-page]");
+
+    if (pageButton && pageContent.contains(pageButton)) {
+      renderPage(pageButton.dataset.page);
+      document.getElementById("sidebar").classList.remove("open");
+      return;
+    }
+
     const button = event.target.closest("[data-action]");
     if (!button) return;
 
@@ -322,10 +345,12 @@
 
     if (action === "new-student") {
       renderStudentForm();
+      return;
     }
 
     if (action === "back-students") {
       renderStudents();
+      return;
     }
 
     if (action === "edit-student") {
@@ -334,8 +359,10 @@
     }
   });
 
+  // Registo e actualização de estudantes
   pageContent.addEventListener("submit", async event => {
     if (event.target.id !== "student-form") return;
+
     event.preventDefault();
 
     const form = event.target;
@@ -344,6 +371,7 @@
     const editingId = form.dataset.studentId || null;
 
     const formData = new FormData(form);
+
     const payload = {
       student_code: nullable(formData.get("student_code")),
       full_name: String(formData.get("full_name") || "").trim(),
@@ -367,13 +395,22 @@
 
     let result;
 
-    if (editingId) {
-      result = await supabase
-        .from("students")
-        .update({...payload, updated_at: new Date().toISOString()})
-        .eq("id", editingId);
-    } else {
-      result = await supabase.from("students").insert(payload);
+    try {
+      if (editingId) {
+        result = await supabase
+          .from("students")
+          .update({
+            ...payload,
+            updated_at: new Date().toISOString()
+          })
+          .eq("id", editingId);
+      } else {
+        result = await supabase
+          .from("students")
+          .insert(payload);
+      }
+    } catch (error) {
+      result = { error };
     }
 
     submitButton.disabled = false;
@@ -390,12 +427,15 @@
     renderStudents();
   });
 
+  // Verificação da configuração
   if (!window.supabase || !configReady()) {
     showLogin("Configuração do Supabase em falta. Consulta o ficheiro LEIA-ME.");
+
     loginForm.addEventListener("submit", e => {
       e.preventDefault();
       showLogin("Configura a URL e a chave pública no ficheiro config.js.");
     });
+
     return;
   }
 
@@ -404,6 +444,7 @@
     cfg.SUPABASE_ANON_KEY
   );
 
+  // Autenticação
   loginForm.addEventListener("submit", async e => {
     e.preventDefault();
 
@@ -412,7 +453,7 @@
     button.textContent = "A entrar...";
     loginMessage.textContent = "";
 
-    const {data, error} = await supabase.auth.signInWithPassword({
+    const { data, error } = await supabase.auth.signInWithPassword({
       email: document.getElementById("email").value.trim(),
       password: document.getElementById("password").value
     });
@@ -429,30 +470,35 @@
     showApp(data.user);
   });
 
+  // Terminar sessão
   document.getElementById("logout-btn").addEventListener("click", async () => {
     await supabase.auth.signOut();
     showLogin("Sessão terminada.");
   });
 
-  document.querySelectorAll("[data-page]").forEach(el => {
+  // Navegação do menu lateral
+  document.querySelectorAll("#sidebar [data-page]").forEach(el => {
     el.addEventListener("click", () => {
       renderPage(el.dataset.page);
       document.getElementById("sidebar").classList.remove("open");
     });
   });
 
+  // Abrir e fechar menu no telemóvel
   document.getElementById("menu-toggle").addEventListener("click", () => {
     document.getElementById("sidebar").classList.toggle("open");
   });
 
-  supabase.auth.getSession().then(({data}) => {
+  // Restaurar sessão existente
+  supabase.auth.getSession().then(({ data }) => {
     if (data.session) showApp(data.session.user);
     else showLogin();
   });
 
   supabase.auth.onAuthStateChange((_event, session) => {
-    if (session) showApp(session.user);
-    else {
+    if (session) {
+      showApp(session.user);
+    } else {
       loginScreen.hidden = false;
       appScreen.hidden = true;
     }

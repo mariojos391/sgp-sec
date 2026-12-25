@@ -17,11 +17,15 @@
     enrollments: "Matrículas",
     attendance: "Assiduidade",
     payments: "Pagamentos",
-    reports: "Relatórios"
+    reports: "Relatórios",
+    recovery: "Recuperação de Dados"
   };
 
   let supabase = null;
   let studentsCache = [];
+  let isAdmin = false;
+  let currentUserId = null;
+  let appLoadToken = 0;
 
   function configReady() {
     return cfg.SUPABASE_URL &&
@@ -41,15 +45,38 @@
   }
 
   function showLogin(message = "") {
+    appLoadToken++;
+    currentUserId = null;
+    isAdmin = false;
     loginScreen.hidden = false;
     appScreen.hidden = true;
     loginMessage.textContent = message;
   }
 
-  function showApp(user) {
+  async function showApp(user) {
+    if (!user) return;
+
+    const token = ++appLoadToken;
+
     loginScreen.hidden = true;
     appScreen.hidden = false;
-    userEmail.textContent = user?.email || "Utilizador";
+    userEmail.textContent = user.email || "Utilizador";
+
+    if (currentUserId !== user.id) {
+      currentUserId = user.id;
+      isAdmin = false;
+    }
+
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    if (token !== appLoadToken) return;
+
+    isAdmin = !error && data?.role === "admin";
+
     renderPage("overview");
   }
 
@@ -79,7 +106,8 @@
         </div>
 
         <div class="module-grid">
-          ${Object.entries(labels).filter(([k]) => k !== "overview")
+          ${Object.entries(labels)
+            .filter(([k]) => !["overview", "recovery"].includes(k))
             .map(([k, v]) => `
               <button type="button" class="module-card" data-page="${k}">
                 <span class="module-icon">
@@ -105,6 +133,17 @@
         </div>`;
     } else if (page === "students") {
       renderStudents();
+    } else if (page === "recovery") {
+      if (!isAdmin) {
+        pageContent.innerHTML = `
+          <div class="empty-page">
+            <h3>Acesso não autorizado</h3>
+            <p>Esta área está disponível apenas para o administrador.</p>
+          </div>`;
+        return;
+      }
+
+      renderDeletedStudents();
     } else {
       pageContent.innerHTML = `
         <div class="empty-page">
@@ -115,6 +154,7 @@
     }
   }
 
+  // LISTA NORMAL DE ESTUDANTES
   async function renderStudents() {
     pageContent.innerHTML = `
       <div class="section-heading">
@@ -122,9 +162,18 @@
           <h3>Gestão de estudantes</h3>
           <p class="muted">Consulta e pesquisa dos cadastros existentes.</p>
         </div>
-        <button type="button" class="btn-primary" data-action="new-student">
-          + Novo estudante
-        </button>
+        <div>
+          <button type="button" class="btn-primary"
+            data-action="new-student">
+            + Novo estudante
+          </button>
+
+          ${isAdmin ? `
+            <button type="button" data-action="open-recovery">
+              Recuperação de Dados
+            </button>
+          ` : ""}
+        </div>
       </div>
 
       <div class="student-toolbar">
@@ -142,6 +191,7 @@
         phone, guardian_name, guardian_phone,
         date_of_birth, gender, status, notes
       `)
+      .is("deleted_at", null)
       .order("full_name", { ascending: true });
 
     const message = document.getElementById("students-message");
@@ -210,12 +260,120 @@
                     data-id="${escapeHTML(s.id)}">
                     Consultar / Editar
                   </button>
+
+                  ${isAdmin ? `
+                    <button type="button" data-action="delete-student"
+                      data-id="${escapeHTML(s.id)}">
+                      Eliminar
+                    </button>
+                  ` : ""}
                 </td>
               </tr>
             `).join("")}
           </tbody>
         </table>
       </div>`;
+  }
+
+  // ÁREA DE RECUPERAÇÃO
+  async function renderDeletedStudents() {
+    if (!isAdmin) {
+      pageContent.innerHTML = `
+        <div class="empty-page">
+          <h3>Acesso não autorizado</h3>
+        </div>`;
+      return;
+    }
+
+    pageContent.innerHTML = `
+      <div class="section-heading">
+        <div>
+          <h3>Recuperação de Dados</h3>
+          <p class="muted">
+            Estudantes eliminados da lista normal.
+            Podes recuperar os seus cadastros.
+          </p>
+        </div>
+        <button type="button" data-action="back-students">
+          Voltar aos estudantes
+        </button>
+      </div>
+
+      <div id="recovery-message">A carregar registos eliminados...</div>
+      <div id="deleted-students-list"></div>`;
+
+    const { data, error } = await supabase.rpc("get_deleted_students");
+
+    const message = document.getElementById("recovery-message");
+
+    if (!message) return;
+
+    if (error) {
+      message.textContent =
+        "Não foi possível consultar os registos: " + error.message;
+      return;
+    }
+
+    const deletedStudents = data || [];
+
+    message.textContent =
+      `Total de estudantes na recuperação: ${deletedStudents.length}`;
+
+    displayDeletedStudents(deletedStudents);
+  }
+
+  function displayDeletedStudents(students) {
+    const container = document.getElementById("deleted-students-list");
+    if (!container) return;
+
+    if (!students.length) {
+      container.innerHTML = `
+        <p>Não existem estudantes na área de recuperação.</p>`;
+      return;
+    }
+
+    container.innerHTML = `
+      <div class="student-table-wrap">
+        <table class="student-table">
+          <thead>
+            <tr>
+              <th>Código</th>
+              <th>Nome completo</th>
+              <th>BI</th>
+              <th>Data da eliminação</th>
+              <th>Motivo</th>
+              <th>Acção</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${students.map(s => `
+              <tr>
+                <td>${escapeHTML(s.student_code || "—")}</td>
+                <td>${escapeHTML(s.full_name)}</td>
+                <td>${escapeHTML(s.bi_number || "—")}</td>
+                <td>${escapeHTML(formatDate(s.deleted_at))}</td>
+                <td>${escapeHTML(s.deletion_reason || "Não indicado")}</td>
+                <td>
+                  <button type="button" data-action="restore-student"
+                    data-id="${escapeHTML(s.id)}">
+                    Restaurar
+                  </button>
+                </td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>`;
+  }
+
+  function formatDate(value) {
+    if (!value) return "—";
+
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) return "—";
+
+    return date.toLocaleString("pt-PT");
   }
 
   function statusLabel(status) {
@@ -227,6 +385,7 @@
     })[status] || status || "—";
   }
 
+  // FORMULÁRIO DE ESTUDANTE
   function renderStudentForm(student = null) {
     const editing = Boolean(student);
 
@@ -328,7 +487,7 @@
     return v === "" ? null : v;
   }
 
-  // Navegação e acções dos módulos
+  // NAVEGAÇÃO E ACÇÕES
   pageContent.addEventListener("click", async event => {
     const pageButton = event.target.closest("[data-page]");
 
@@ -353,13 +512,102 @@
       return;
     }
 
+    if (action === "open-recovery") {
+      if (!isAdmin) {
+        alert("Acesso reservado ao administrador.");
+        return;
+      }
+
+      renderPage("recovery");
+      return;
+    }
+
     if (action === "edit-student") {
       const student = studentsCache.find(s => s.id === button.dataset.id);
+
       if (student) renderStudentForm(student);
+      return;
+    }
+
+    // ELIMINAÇÃO REVERSÍVEL
+    if (action === "delete-student") {
+      if (!isAdmin) {
+        alert("Apenas o administrador pode eliminar estudantes.");
+        return;
+      }
+
+      const student = studentsCache.find(s => s.id === button.dataset.id);
+      if (!student) return;
+
+      const confirmed = confirm(
+        `Pretendes eliminar o cadastro de ${student.full_name}?\n\n` +
+        "O estudante deixará de aparecer na lista normal, mas " +
+        "as matrículas, pagamentos, presenças e histórico serão preservados.\n\n" +
+        "Poderás recuperar o cadastro posteriormente."
+      );
+
+      if (!confirmed) return;
+
+      const reason = prompt(
+        "Indica o motivo da eliminação (opcional):"
+      );
+
+      if (reason === null) return;
+
+      button.disabled = true;
+      button.textContent = "A eliminar...";
+
+      const { error } = await supabase.rpc("soft_delete_student", {
+        p_student_id: student.id,
+        p_reason: reason.trim() || null
+      });
+
+      if (error) {
+        alert("Não foi possível eliminar o estudante: " + error.message);
+        button.disabled = false;
+        button.textContent = "Eliminar";
+        return;
+      }
+
+      alert("Cadastro enviado para a área de Recuperação de Dados.");
+      renderStudents();
+      return;
+    }
+
+    // RESTAURAÇÃO
+    if (action === "restore-student") {
+      if (!isAdmin) {
+        alert("Apenas o administrador pode recuperar estudantes.");
+        return;
+      }
+
+      const confirmed = confirm(
+        "Pretendes restaurar este cadastro?\n\n" +
+        "O estudante voltará a aparecer na lista normal."
+      );
+
+      if (!confirmed) return;
+
+      button.disabled = true;
+      button.textContent = "A restaurar...";
+
+      const { error } = await supabase.rpc("restore_student", {
+        p_student_id: button.dataset.id
+      });
+
+      if (error) {
+        alert("Não foi possível restaurar o estudante: " + error.message);
+        button.disabled = false;
+        button.textContent = "Restaurar";
+        return;
+      }
+
+      alert("Estudante restaurado com sucesso.");
+      renderDeletedStudents();
     }
   });
 
-  // Registo e actualização de estudantes
+  // REGISTO E ACTUALIZAÇÃO DE ESTUDANTES
   pageContent.addEventListener("submit", async event => {
     if (event.target.id !== "student-form") return;
 
@@ -427,7 +675,7 @@
     renderStudents();
   });
 
-  // Verificação da configuração
+  // VERIFICAÇÃO DA CONFIGURAÇÃO
   if (!window.supabase || !configReady()) {
     showLogin("Configuração do Supabase em falta. Consulta o ficheiro LEIA-ME.");
 
@@ -444,7 +692,7 @@
     cfg.SUPABASE_ANON_KEY
   );
 
-  // Autenticação
+  // AUTENTICAÇÃO
   loginForm.addEventListener("submit", async e => {
     e.preventDefault();
 
@@ -467,16 +715,16 @@
       return;
     }
 
-    showApp(data.user);
+    await showApp(data.user);
   });
 
-  // Terminar sessão
+  // TERMINAR SESSÃO
   document.getElementById("logout-btn").addEventListener("click", async () => {
     await supabase.auth.signOut();
     showLogin("Sessão terminada.");
   });
 
-  // Navegação do menu lateral
+  // NAVEGAÇÃO DO MENU LATERAL
   document.querySelectorAll("#sidebar [data-page]").forEach(el => {
     el.addEventListener("click", () => {
       renderPage(el.dataset.page);
@@ -484,23 +732,29 @@
     });
   });
 
-  // Abrir e fechar menu no telemóvel
+  // ABRIR E FECHAR MENU NO TELEMÓVEL
   document.getElementById("menu-toggle").addEventListener("click", () => {
     document.getElementById("sidebar").classList.toggle("open");
   });
 
-  // Restaurar sessão existente
-  supabase.auth.getSession().then(({ data }) => {
-    if (data.session) showApp(data.session.user);
-    else showLogin();
+  // RESTAURAR SESSÃO EXISTENTE
+  supabase.auth.getSession().then(({ data, error }) => {
+    if (error) {
+      showLogin("Não foi possível restaurar a sessão.");
+      return;
+    }
+
+    if (data.session) {
+      showApp(data.session.user);
+    } else {
+      showLogin();
+    }
   });
 
+  // MUDANÇAS DE AUTENTICAÇÃO
   supabase.auth.onAuthStateChange((_event, session) => {
-    if (session) {
-      showApp(session.user);
-    } else {
-      loginScreen.hidden = false;
-      appScreen.hidden = true;
+    if (!session) {
+      showLogin("Sessão terminada.");
     }
   });
 })();

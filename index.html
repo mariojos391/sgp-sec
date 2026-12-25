@@ -5,35 +5,85 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#102b46">
   <title>SGP-SEC | Super English Center</title>
-  <link rel="stylesheet" href="styles.css?v=8">
+  <link rel="stylesheet" href="styles.css?v=7">
   <style>
-    [hidden]{display:none!important}
-    .auth-extra{display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap;margin-top:12px}
-    .auth-link,.text-btn{background:none;border:0;color:#17639a;text-decoration:underline;cursor:pointer;padding:6px 0;font:inherit}
-    .auth-panel{margin-top:16px;padding-top:14px;border-top:1px solid #dce3e9}
-    .auth-panel h3{margin:0 0 12px}
-    .auth-panel label,.profile-grid label{display:block;margin:10px 0 5px}
-    .auth-panel input,.auth-panel select,.profile-grid input,.profile-grid select{width:100%;box-sizing:border-box}
-    .profile-layout{display:grid;grid-template-columns: minmax(0,1fr);gap:18px}
-    .profile-avatar{width:88px;height:88px;border-radius:50%;object-fit:cover;background:#e8eef3;display:flex;align-items:center;justify-content:center;font-weight:700}
-    .profile-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
-    .account-card{border:1px solid #dce3e9;border-radius:12px;padding:14px;margin:12px 0;background:#fff}
-    .account-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-    .account-actions button{cursor:pointer}
-    .inline-message{margin:10px 0;color:#526273}
-    .user-chip{display:flex;align-items:center;gap:9px;min-width:0}
-    .user-chip img{width:34px;height:34px;border-radius:50%;object-fit:cover}
-    .user-chip .avatar{flex:none}
-    .user-identity{display:flex;flex-direction:column;min-width:0}
-    .user-identity strong,.user-identity small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    .user-identity small{color:#687887}
-    .sec-logo{display:block;object-fit:contain;background:transparent}
-    .sec-logo-login{width:150px;height:150px;max-width:55%;margin:0 auto 14px;border-radius:18px}
-    .sec-logo-sidebar{width:54px;height:54px;border-radius:10px;flex:none}
-    .side-brand{display:flex;align-items:center;gap:10px}
-    .welcome-logo{width:108px;height:108px;object-fit:contain;border-radius:14px;background:transparent}
-    @media(max-width:600px){.auth-extra{flex-direction:column;gap:4px}.user-identity{max-width:125px}.sec-logo-login{width:125px;height:125px}.sec-logo-sidebar{width:46px;height:46px}}
+    /* Logótipo oficial SEC: usar a mesma imagem, sem recorte ou redesenho. */
+    .sec-logo { display:block; object-fit:contain; }
+    .login-logo { width:132px; height:132px; margin:0 auto 12px; }
+    .side-brand-logo { width:54px; height:54px; flex:0 0 54px; border-radius:12px; }
+    .topbar-logo { width:64px; height:64px; border-radius:50%; object-fit:contain; }
+    .welcome-icon {
+      background-image:url('logo-sec.png');
+      background-position:center;
+      background-repeat:no-repeat;
+      background-size:contain;
+      color:transparent !important;
+      font-size:0 !important;
+      line-height:0 !important;
+    }
+    .welcome-icon::before, .welcome-icon::after { content:none !important; }
+    @media (max-width:600px) {
+      .login-logo { width:112px; height:112px; }
+      .side-brand-logo { width:48px; height:48px; flex-basis:48px; }
+      .topbar-logo { width:56px; height:56px; }
+    }
   </style>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="config.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <div id="login-screen" class="login-wrap">
+    <section class="login-card">
+      <img class="sec-logo login-logo" src="logo-sec.png" alt="Logótipo oficial do Super English Center">
+      <p class="eyebrow">SUPER ENGLISH CENTER</p>
+      <h1>SGP-SEC</h1>
+      <p class="muted">Sistema de Gestão Pedagógica</p>
+      <form id="login-form">
+        <label for="email">E-mail</label>
+        <input id="email" type="email" autocomplete="username" placeholder="O teu e-mail" required>
+        <label for="password">Palavra-passe</label>
+        <input id="password" type="password" autocomplete="current-password" placeholder="A tua palavra-passe" required>
+        <button class="primary-btn" type="submit">Iniciar sessão</button>
+        <p id="login-message" class="message" aria-live="polite"></p>
+      </form>
+      <p class="login-foot">Learning by Doing</p>
+    </section>
+  </div>
+
+  <div id="app-screen" class="app-shell" hidden>
+    <aside class="sidebar" id="sidebar">
+      <div class="side-brand">
+        <img class="sec-logo side-brand-logo" src="logo-sec.png" alt="Logótipo SEC">
+        <div><strong>SGP-SEC</strong><small>Learning by Doing</small></div>
+      </div>
+      <nav class="nav-list" aria-label="Navegação principal">
+        <button class="nav-item active" data-page="overview">▦ <span>Visão geral</span></button>
+        <button class="nav-item" data-page="students">♙ <span>Estudantes</span></button>
+        <button class="nav-item" data-page="classes">▤ <span>Turmas</span></button>
+        <button class="nav-item" data-page="enrollments">＋ <span>Matrículas</span></button>
+        <button class="nav-item" data-page="attendance">✓ <span>Assiduidade</span></button>
+        <button class="nav-item" data-page="payments">◇ <span>Pagamentos</span></button>
+        <button class="nav-item" data-page="reports">▥ <span>Relatórios</span></button>
+      </nav>
+      <div class="sidebar-bottom">
+        <span class="status-dot"></span><span>Ligação à aplicação</span>
+        <button id="logout-btn" class="logout-btn">Terminar sessão</button>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <button id="menu-toggle" class="menu-toggle" aria-label="Abrir menu">☰</button>
+        <div><span class="eyebrow">SUPER ENGLISH CENTER</span><h2 id="page-title">Visão geral</h2></div>
+        <div class="user-chip"><img class="sec-logo topbar-logo" src="logo-sec.png" alt="Logótipo SEC"><span id="user-email">Utilizador</span></div>
+      </header>
+      <section id="page-content" class="content"></section>
+    </main>
+  </div>
+</body>
+</html>
+
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer src="config.js"></script>
   <script defer src="app.js"></script>

@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="pt">
 <head>
@@ -5,59 +6,178 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#102b46">
   <title>SGP-SEC | Super English Center</title>
-  <link rel="stylesheet" href="styles.css?v=8">
+
+  <link rel="stylesheet" href="styles.css?v=9">
+
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer src="config.js"></script>
   <script defer src="app.js"></script>
 </head>
+
 <body>
+
+  <!-- ECRÃ DE INÍCIO DE SESSÃO -->
   <div id="login-screen" class="login-wrap">
     <section class="login-card">
-      <img class="sec-logo login-logo" src="logo-sec.png" alt="Logótipo oficial do Super English Center">
+
+      <img
+        src="logo-sec.png"
+        alt="Logótipo oficial do Super English Center"
+        class="login-logo"
+      >
+
       <p class="eyebrow">SUPER ENGLISH CENTER</p>
       <h1>SGP-SEC</h1>
       <p class="muted">Sistema de Gestão Pedagógica</p>
+
       <form id="login-form">
+
         <label for="email">E-mail</label>
-        <input id="email" type="email" autocomplete="username" placeholder="O teu e-mail" required>
+        <input
+          id="email"
+          type="email"
+          autocomplete="username"
+          placeholder="O teu e-mail"
+          required
+        >
+
         <label for="password">Palavra-passe</label>
-        <input id="password" type="password" autocomplete="current-password" placeholder="A tua palavra-passe" required>
-        <button class="primary-btn" type="submit">Iniciar sessão</button>
-        <p id="login-message" class="message" aria-live="polite"></p>
+        <input
+          id="password"
+          type="password"
+          autocomplete="current-password"
+          placeholder="A tua palavra-passe"
+          required
+        >
+
+        <button class="primary-btn" type="submit">
+          Iniciar sessão
+        </button>
+
+        <p
+          id="login-message"
+          class="message"
+          aria-live="polite"
+        ></p>
+
       </form>
+
       <p class="login-foot">Learning by Doing</p>
+
     </section>
   </div>
 
+
+  <!-- APLICAÇÃO PRINCIPAL -->
   <div id="app-screen" class="app-shell" hidden>
+
+    <!-- MENU LATERAL -->
     <aside class="sidebar" id="sidebar">
+
       <div class="side-brand">
-        <img class="sec-logo side-brand-logo" src="logo-sec.png" alt="Logótipo oficial SEC">
-        <div><strong>SGP-SEC</strong><small>Learning by Doing</small></div>
+
+        <img
+          src="logo-sec.png"
+          alt="Logótipo SEC"
+          class="sidebar-logo"
+        >
+
+        <div>
+          <strong>SGP-SEC</strong>
+          <small>Learning by Doing</small>
+        </div>
+
       </div>
+
       <nav class="nav-list" aria-label="Navegação principal">
-        <button class="nav-item active" data-page="overview">▦ <span>Visão geral</span></button>
-        <button class="nav-item" data-page="students">♙ <span>Estudantes</span></button>
-        <button class="nav-item" data-page="classes">▤ <span>Turmas</span></button>
-        <button class="nav-item" data-page="enrollments">＋ <span>Matrículas</span></button>
-        <button class="nav-item" data-page="attendance">✓ <span>Assiduidade</span></button>
-        <button class="nav-item" data-page="payments">◇ <span>Pagamentos</span></button>
-        <button class="nav-item" data-page="reports">▥ <span>Relatórios</span></button>
+
+        <button class="nav-item active" data-page="overview">
+          ▦ <span>Visão geral</span>
+        </button>
+
+        <button class="nav-item" data-page="students">
+          ♙ <span>Estudantes</span>
+        </button>
+
+        <button class="nav-item" data-page="classes">
+          ▤ <span>Turmas</span>
+        </button>
+
+        <button class="nav-item" data-page="enrollments">
+          ＋ <span>Matrículas</span>
+        </button>
+
+        <button class="nav-item" data-page="attendance">
+          ✓ <span>Assiduidade</span>
+        </button>
+
+        <button class="nav-item" data-page="payments">
+          ◇ <span>Pagamentos</span>
+        </button>
+
+        <button class="nav-item" data-page="reports">
+          ▥ <span>Relatórios</span>
+        </button>
+
       </nav>
+
       <div class="sidebar-bottom">
-        <span class="status-dot"></span><span>Ligação à aplicação</span>
-        <button id="logout-btn" class="logout-btn">Terminar sessão</button>
+
+        <span class="status-dot"></span>
+        <span>Ligação à aplicação</span>
+
+        <button id="logout-btn" class="logout-btn">
+          Terminar sessão
+        </button>
+
       </div>
+
     </aside>
 
+
+    <!-- ÁREA PRINCIPAL -->
     <main class="main-area">
+
+      <!-- CABEÇALHO -->
       <header class="topbar">
-        <button id="menu-toggle" class="menu-toggle" aria-label="Abrir menu">☰</button>
-        <div><span class="eyebrow">SUPER ENGLISH CENTER</span><h2 id="page-title">Visão geral</h2></div>
-        <div class="user-chip"><img class="sec-logo topbar-logo" src="logo-sec.png" alt="Logótipo oficial SEC"><span id="user-email">Utilizador</span></div>
+
+        <button
+          id="menu-toggle"
+          class="menu-toggle"
+          aria-label="Abrir menu"
+        >
+          ☰
+        </button>
+
+        <div class="topbar-heading">
+          <span class="eyebrow">SUPER ENGLISH CENTER</span>
+          <h2 id="page-title">Visão geral</h2>
+        </div>
+
+        <div class="user-chip">
+
+          <img
+            src="logo-sec.png"
+            alt="SEC"
+            class="header-logo"
+          >
+
+          <span id="user-email">Utilizador</span>
+
+        </div>
+
       </header>
-      <section id="page-content" class="content"></section>
+
+
+      <!-- CONTEÚDO DINÂMICO -->
+      <section
+        id="page-content"
+        class="content"
+      ></section>
+
     </main>
+
   </div>
+
 </body>
 </html>

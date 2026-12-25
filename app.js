@@ -35,6 +35,18 @@
   const redirectUrl = "https://mariojos391.github.io/sgp-sec/";
   const photoBucket = "profile-photos";
 
+  const defaultLevels = [
+    "Beginner",
+    "Pre-elementary",
+    "Elementary",
+    "Pre-intermediate",
+    "Intermediate",
+    "Upper-intermediate",
+    "Advanced"
+  ];
+
+  const shifts = ["Manhã", "Tarde", "Noite"];
+
   let supabase = null;
   let studentsCache = [];
   let isAdmin = false;
@@ -42,6 +54,11 @@
   let currentProfile = null;
   let appLoadToken = 0;
   let recoveryMode = false;
+
+  let levelsCache = [];
+  let classesCache = [];
+  let trainersCache = [];
+  let classTrainersCache = [];
 
   function configReady() {
     return cfg.SUPABASE_URL &&
@@ -173,6 +190,7 @@
 
     if (page === "overview") renderOverview();
     else if (page === "students") renderStudents();
+    else if (page === "classes") renderClasses();
     else if (page === "recovery") renderDeletedStudents();
     else if (page === "profile") renderProfile();
     else if (page === "accounts") renderAccounts();
@@ -234,10 +252,661 @@
 
       <div class="notice">
         <strong>Estado da aplicação</strong>
-        <p>Autenticação activa. Módulo Estudantes ligado à base de dados.</p>
+        <p>Autenticação activa. Módulos Estudantes e Turmas ligados à base de dados.</p>
       </div>
     `;
   }
+
+  // =========================================================
+  // MÓDULO TURMAS
+  // =========================================================
+
+  async function renderClasses() {
+    pageContent.innerHTML = `
+      <div class="section-heading">
+        <div>
+          <h3>Gestão de níveis e turmas</h3>
+          <p class="muted">
+            Organiza os níveis, turnos, turmas e formadores.
+          </p>
+        </div>
+
+        ${isAdmin ? `
+          <button
+            type="button"
+            class="btn-primary"
+            data-action="new-level"
+          >
+            + Novo nível
+          </button>
+        ` : ""}
+      </div>
+
+      <div id="classes-message">A carregar níveis e turmas...</div>
+
+      <div id="levels-area"></div>
+
+      <div class="section-heading">
+        <div>
+          <h3>Turmas cadastradas</h3>
+          <p class="muted">
+            Consulta as turmas e os respectivos formadores.
+          </p>
+        </div>
+
+        ${isAdmin ? `
+          <button
+            type="button"
+            class="btn-primary"
+            data-action="new-class"
+          >
+            + Nova turma
+          </button>
+        ` : ""}
+      </div>
+
+      <div id="classes-area"></div>
+    `;
+
+    const [
+      levelsResult,
+      classesResult,
+      assignmentsResult
+    ] = await Promise.all([
+      supabase
+        .from("levels")
+        .select("id,name,sort_order,active,created_at")
+        .order("sort_order", { ascending: true }),
+
+      supabase
+        .from("classes")
+        .select("id,level_id,class_name,shift,active,created_at")
+        .order("shift", { ascending: true }),
+
+      supabase
+        .from("class_trainers")
+        .select("class_id,trainer_id,assigned_at")
+    ]);
+
+    if (levelsResult.error) {
+      $("classes-message").textContent =
+        "Erro ao carregar níveis: " + levelsResult.error.message;
+      return;
+    }
+
+    if (classesResult.error) {
+      $("classes-message").textContent =
+        "Erro ao carregar turmas: " + classesResult.error.message;
+      return;
+    }
+
+    if (assignmentsResult.error) {
+      $("classes-message").textContent =
+        "Erro ao carregar atribuições: " + assignmentsResult.error.message;
+      return;
+    }
+
+    levelsCache = levelsResult.data || [];
+    classesCache = classesResult.data || [];
+    classTrainersCache = assignmentsResult.data || [];
+
+    if (isAdmin) {
+      const trainersResult = await supabase
+        .from("profiles")
+        .select("id,full_name,role,active,approval_status")
+        .eq("role", "trainer")
+        .eq("active", true)
+        .eq("approval_status", "approved")
+        .order("full_name", { ascending: true });
+
+      if (trainersResult.error) {
+        $("classes-message").textContent =
+          "Erro ao consultar formadores: " + trainersResult.error.message;
+        return;
+      }
+
+      trainersCache = trainersResult.data || [];
+    }
+
+    $("classes-message").textContent =
+      `Níveis: ${levelsCache.length} · Turmas: ${classesCache.length}`;
+
+    displayLevels();
+    displayClasses();
+  }
+
+  function displayLevels() {
+    const container = $("levels-area");
+    if (!container) return;
+
+    if (!levelsCache.length) {
+      container.innerHTML = `
+        <div class="account-card">
+          <p>Ainda não existem níveis cadastrados.</p>
+          ${isAdmin ? `
+            <button type="button" data-action="seed-levels">
+              Criar os sete níveis padrão
+            </button>
+          ` : ""}
+        </div>
+      `;
+      return;
+    }
+
+    container.innerHTML = `
+      <div class="student-table-wrap">
+        <table class="student-table">
+          <thead>
+            <tr>
+              <th>Ordem</th>
+              <th>Nível</th>
+              <th>Estado</th>
+              ${isAdmin ? "<th>Acções</th>" : ""}
+            </tr>
+          </thead>
+
+          <tbody>
+            ${levelsCache.map(level => `
+              <tr>
+                <td>${escapeHTML(level.sort_order)}</td>
+                <td>${escapeHTML(level.name)}</td>
+                <td>${level.active ? "Activo" : "Desactivado"}</td>
+
+                ${isAdmin ? `
+                  <td>
+                    <button
+                      type="button"
+                      data-action="edit-level"
+                      data-id="${escapeHTML(level.id)}"
+                    >
+                      Editar
+                    </button>
+
+                    <button
+                      type="button"
+                      data-action="toggle-level"
+                      data-id="${escapeHTML(level.id)}"
+                      data-active="${level.active}"
+                    >
+                      ${level.active ? "Desactivar" : "Activar"}
+                    </button>
+                  </td>
+                ` : ""}
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  function displayClasses() {
+    const container = $("classes-area");
+    if (!container) return;
+
+    if (!classesCache.length) {
+      container.innerHTML = `
+        <div class="account-card">
+          <p>Ainda não existem turmas cadastradas.</p>
+        </div>
+      `;
+      return;
+    }
+
+    const visibleClasses = classesCache.filter(c => {
+      if (isAdmin || currentProfile?.role === "director") return true;
+      return classTrainersCache.some(
+        a => a.class_id === c.id && a.trainer_id === currentUser.id
+      );
+    });
+
+    if (!visibleClasses.length) {
+      container.innerHTML = `
+        <div class="account-card">
+          <p>Não existem turmas disponíveis para a tua conta.</p>
+        </div>
+      `;
+      return;
+    }
+
+    container.innerHTML = `
+      <div class="student-table-wrap">
+        <table class="student-table">
+          <thead>
+            <tr>
+              <th>Nível</th>
+              <th>Turma</th>
+              <th>Turno</th>
+              <th>Formadores</th>
+              <th>Estado</th>
+              ${isAdmin ? "<th>Acções</th>" : ""}
+            </tr>
+          </thead>
+
+          <tbody>
+            ${visibleClasses.map(c => {
+              const level = levelsCache.find(l => l.id === c.level_id);
+
+              const assigned = classTrainersCache.filter(
+                a => a.class_id === c.id
+              );
+
+              const names = assigned.map(a => {
+                const trainer = trainersCache.find(
+                  t => t.id === a.trainer_id
+                );
+
+                return trainer?.full_name || "Formador atribuído";
+              });
+
+              return `
+                <tr>
+                  <td>${escapeHTML(level?.name || "Nível não encontrado")}</td>
+                  <td>${escapeHTML(c.class_name)}</td>
+                  <td>${escapeHTML(c.shift)}</td>
+                  <td>${escapeHTML(names.join(", ") || "Sem formador")}</td>
+                  <td>${c.active ? "Activa" : "Desactivada"}</td>
+
+                  ${isAdmin ? `
+                    <td>
+                      <button
+                        type="button"
+                        data-action="edit-class"
+                        data-id="${escapeHTML(c.id)}"
+                      >
+                        Editar
+                      </button>
+
+                      <button
+                        type="button"
+                        data-action="assign-trainers"
+                        data-id="${escapeHTML(c.id)}"
+                      >
+                        Formadores
+                      </button>
+
+                      <button
+                        type="button"
+                        data-action="toggle-class"
+                        data-id="${escapeHTML(c.id)}"
+                        data-active="${c.active}"
+                      >
+                        ${c.active ? "Desactivar" : "Activar"}
+                      </button>
+                    </td>
+                  ` : ""}
+                </tr>
+              `;
+            }).join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  function renderLevelForm(level = null) {
+    if (!isAdmin) return;
+
+    const editing = Boolean(level);
+
+    pageContent.innerHTML = `
+      <div class="section-heading">
+        <div>
+          <h3>${editing ? "Editar nível" : "Novo nível"}</h3>
+          <p class="muted">Define o nome e a ordem do nível.</p>
+        </div>
+      </div>
+
+      <form id="level-form" class="account-card">
+        <label>
+          Nome do nível *
+          <input
+            name="name"
+            required
+            maxlength="80"
+            value="${escapeHTML(level?.name || "")}"
+          >
+        </label>
+
+        <label>
+          Ordem de apresentação *
+          <input
+            name="sort_order"
+            type="number"
+            min="1"
+            required
+            value="${escapeHTML(level?.sort_order ?? (levelsCache.length + 1))}"
+          >
+        </label>
+
+        <div class="student-form-actions">
+          <button type="submit" class="btn-primary">
+            ${editing ? "Guardar alterações" : "Cadastrar nível"}
+          </button>
+
+          <button type="button" data-action="cancel-classes">
+            Cancelar
+          </button>
+        </div>
+
+        <p id="level-form-message"></p>
+      </form>
+    `;
+
+    if (level) $("level-form").dataset.levelId = level.id;
+  }
+
+  function renderClassForm(cls = null) {
+    if (!isAdmin) return;
+
+    const editing = Boolean(cls);
+    const activeLevels = levelsCache.filter(l => l.active);
+
+    if (!activeLevels.length) {
+      alert("Cria ou activa pelo menos um nível antes de cadastrar turmas.");
+      return renderClasses();
+    }
+
+    pageContent.innerHTML = `
+      <div class="section-heading">
+        <div>
+          <h3>${editing ? "Editar turma" : "Nova turma"}</h3>
+          <p class="muted">
+            Define o nível, a designação e o turno.
+          </p>
+        </div>
+      </div>
+
+      <form id="class-form" class="account-card">
+        <label>
+          Nível *
+          <select name="level_id" required>
+            ${activeLevels.map(l => `
+              <option
+                value="${escapeHTML(l.id)}"
+                ${cls?.level_id === l.id ? "selected" : ""}
+              >
+                ${escapeHTML(l.name)}
+              </option>
+            `).join("")}
+          </select>
+        </label>
+
+        <label>
+          Designação da turma *
+          <select name="class_name" required>
+            ${["A", "B", "Única"].map(name => `
+              <option
+                value="${name}"
+                ${((cls?.class_name || "Única") === name) ? "selected" : ""}
+              >
+                ${name}
+              </option>
+            `).join("")}
+          </select>
+        </label>
+
+        <label>
+          Turno *
+          <select name="shift" required>
+            ${shifts.map(shift => `
+              <option
+                value="${shift}"
+                ${cls?.shift === shift ? "selected" : ""}
+              >
+                ${shift}
+              </option>
+            `).join("")}
+          </select>
+        </label>
+
+        <div class="student-form-actions">
+          <button type="submit" class="btn-primary">
+            ${editing ? "Guardar alterações" : "Cadastrar turma"}
+          </button>
+
+          <button type="button" data-action="cancel-classes">
+            Cancelar
+          </button>
+        </div>
+
+        <p id="class-form-message"></p>
+      </form>
+    `;
+
+    if (cls) $("class-form").dataset.classId = cls.id;
+  }
+
+  function renderTrainerAssignment(classId) {
+    if (!isAdmin) return;
+
+    const cls = classesCache.find(c => c.id === classId);
+    if (!cls) return;
+
+    const level = levelsCache.find(l => l.id === cls.level_id);
+
+    const assignedIds = classTrainersCache
+      .filter(a => a.class_id === classId)
+      .map(a => a.trainer_id);
+
+    pageContent.innerHTML = `
+      <div class="section-heading">
+        <div>
+          <h3>Formadores da turma</h3>
+          <p class="muted">
+            ${escapeHTML(level?.name || "")}
+            · ${escapeHTML(cls.class_name)}
+            · ${escapeHTML(cls.shift)}
+          </p>
+        </div>
+      </div>
+
+      <div class="account-card">
+        <h3>Adicionar formador</h3>
+
+        ${trainersCache.length ? `
+          <form id="assign-trainer-form">
+            <input type="hidden" name="class_id" value="${escapeHTML(classId)}">
+
+            <label>
+              Seleccionar formador
+              <select name="trainer_id" required>
+                <option value="">Selecciona um formador</option>
+
+                ${trainersCache
+                  .filter(t => !assignedIds.includes(t.id))
+                  .map(t => `
+                    <option value="${escapeHTML(t.id)}">
+                      ${escapeHTML(t.full_name)}
+                    </option>
+                  `).join("")}
+              </select>
+            </label>
+
+            <button type="submit" class="btn-primary">
+              Atribuir formador
+            </button>
+
+            <p id="assign-message"></p>
+          </form>
+        ` : `
+          <p>Não existem formadores activos e aprovados disponíveis.</p>
+        `}
+      </div>
+
+      <div class="account-card">
+        <h3>Formadores atribuídos</h3>
+
+        ${assignedIds.length ? `
+          ${assignedIds.map(id => {
+            const trainer = trainersCache.find(t => t.id === id);
+
+            return `
+              <div class="account-actions">
+                <strong>${escapeHTML(trainer?.full_name || "Formador")}</strong>
+
+                <button
+                  type="button"
+                  data-action="remove-trainer"
+                  data-class-id="${escapeHTML(classId)}"
+                  data-trainer-id="${escapeHTML(id)}"
+                >
+                  Retirar da turma
+                </button>
+              </div>
+            `;
+          }).join("")}
+        ` : "<p>Esta turma ainda não tem formadores atribuídos.</p>"}
+      </div>
+
+      <button type="button" data-action="cancel-classes">
+        Voltar às turmas
+      </button>
+    `;
+  }
+
+  async function saveLevelForm(form) {
+    const fd = new FormData(form);
+    const id = form.dataset.levelId || null;
+
+    const payload = {
+      name: String(fd.get("name") || "").trim(),
+      sort_order: Number(fd.get("sort_order"))
+    };
+
+    const msg = $("level-form-message");
+
+    if (!payload.name || !Number.isInteger(payload.sort_order) ||
+        payload.sort_order < 1) {
+      msg.textContent = "Verifica o nome e a ordem do nível.";
+      return;
+    }
+
+    const button = form.querySelector('[type="submit"]');
+    button.disabled = true;
+    msg.textContent = "A guardar...";
+
+    const result = id
+      ? await supabase.from("levels").update(payload).eq("id", id)
+      : await supabase.from("levels").insert(payload);
+
+    button.disabled = false;
+
+    if (result.error) {
+      msg.textContent = "Erro ao guardar nível: " + result.error.message;
+      return;
+    }
+
+    alert(id ? "Nível actualizado." : "Nível cadastrado.");
+    renderClasses();
+  }
+
+  async function saveClassForm(form) {
+    const fd = new FormData(form);
+    const id = form.dataset.classId || null;
+
+    const payload = {
+      level_id: String(fd.get("level_id")),
+      class_name: String(fd.get("class_name")),
+      shift: String(fd.get("shift"))
+    };
+
+    const msg = $("class-form-message");
+
+    if (!payload.level_id || !shifts.includes(payload.shift) ||
+        !["A", "B", "Única"].includes(payload.class_name)) {
+      msg.textContent = "Verifica os dados da turma.";
+      return;
+    }
+
+    const button = form.querySelector('[type="submit"]');
+    button.disabled = true;
+    msg.textContent = "A guardar...";
+
+    const result = id
+      ? await supabase.from("classes").update(payload).eq("id", id)
+      : await supabase.from("classes").insert(payload);
+
+    button.disabled = false;
+
+    if (result.error) {
+      msg.textContent = "Erro ao guardar turma: " + result.error.message;
+      return;
+    }
+
+    alert(id ? "Turma actualizada." : "Turma cadastrada.");
+    renderClasses();
+  }
+
+  async function toggleLevel(id, active) {
+    if (!isAdmin) return;
+
+    const level = levelsCache.find(l => l.id === id);
+    if (!level) return;
+
+    const action = active ? "desactivar" : "activar";
+
+    if (!confirm(`Pretendes ${action} o nível ${level.name}?`)) return;
+
+    const { error } = await supabase
+      .from("levels")
+      .update({ active: !active })
+      .eq("id", id);
+
+    if (error) {
+      alert("Não foi possível actualizar o nível: " + error.message);
+      return;
+    }
+
+    renderClasses();
+  }
+
+  async function toggleClass(id, active) {
+    if (!isAdmin) return;
+
+    const cls = classesCache.find(c => c.id === id);
+    if (!cls) return;
+
+    const action = active ? "desactivar" : "activar";
+
+    if (!confirm(`Pretendes ${action} esta turma?`)) return;
+
+    const { error } = await supabase
+      .from("classes")
+      .update({ active: !active })
+      .eq("id", id);
+
+    if (error) {
+      alert("Não foi possível actualizar a turma: " + error.message);
+      return;
+    }
+
+    renderClasses();
+  }
+
+  async function removeTrainer(classId, trainerId) {
+    if (!isAdmin) return;
+
+    if (!confirm("Retirar este formador da turma?")) return;
+
+    const { error } = await supabase
+      .from("class_trainers")
+      .delete()
+      .eq("class_id", classId)
+      .eq("trainer_id", trainerId);
+
+    if (error) {
+      alert("Não foi possível retirar o formador: " + error.message);
+      return;
+    }
+
+    alert("Formador retirado da turma.");
+    renderClasses();
+  }
+
+  // =========================================================
+  // MÓDULO ESTUDANTES
+  // =========================================================
 
   async function renderStudents() {
     pageContent.innerHTML = `
@@ -633,6 +1302,10 @@
     }
   }
 
+  // =========================================================
+  // PERFIL
+  // =========================================================
+
   async function renderProfile() {
     const p = currentProfile || {};
 
@@ -761,6 +1434,10 @@
       </div>
     `;
   }
+
+  // =========================================================
+  // CONTAS DE UTILIZADORES
+  // =========================================================
 
   async function renderAccounts() {
     if (!isAdmin) return renderPage("overview");
@@ -1030,7 +1707,9 @@
     renderAccounts();
   }
 
-  // ACÇÕES DOS MÓDULOS E NAVEGAÇÃO
+  // =========================================================
+  // ACÇÕES E NAVEGAÇÃO
+  // =========================================================
 
   pageContent.addEventListener("click", async event => {
     const pageButton = event.target.closest("[data-page]");
@@ -1046,13 +1725,9 @@
 
     const action = button.dataset.action;
 
-    if (action === "new-student") {
-      return renderStudentForm();
-    }
+    if (action === "new-student") return renderStudentForm();
 
-    if (action === "back-students") {
-      return renderStudents();
-    }
+    if (action === "back-students") return renderStudents();
 
     if (action === "edit-student") {
       const s = studentsCache.find(x => x.id === button.dataset.id);
@@ -1060,9 +1735,72 @@
       return;
     }
 
-    if (action === "open-recovery") {
-      return renderPage("recovery");
+    if (action === "open-recovery") return renderPage("recovery");
+
+    if (action === "new-level") return renderLevelForm();
+
+    if (action === "edit-level") {
+      const level = levelsCache.find(x => x.id === button.dataset.id);
+      if (level) renderLevelForm(level);
+      return;
     }
+
+    if (action === "toggle-level") {
+      return toggleLevel(
+        button.dataset.id,
+        button.dataset.active === "true"
+      );
+    }
+
+    if (action === "seed-levels") {
+      if (!isAdmin) return;
+
+      if (!confirm("Criar os sete níveis padrão?")) return;
+
+      const payload = defaultLevels.map((name, index) => ({
+        name,
+        sort_order: index + 1,
+        active: true
+      }));
+
+      const { error } = await supabase.from("levels").insert(payload);
+
+      if (error) {
+        alert("Não foi possível criar os níveis: " + error.message);
+        return;
+      }
+
+      alert("Os sete níveis foram criados.");
+      return renderClasses();
+    }
+
+    if (action === "new-class") return renderClassForm();
+
+    if (action === "edit-class") {
+      const cls = classesCache.find(x => x.id === button.dataset.id);
+      if (cls) renderClassForm(cls);
+      return;
+    }
+
+    if (action === "toggle-class") {
+      return toggleClass(
+        button.dataset.id,
+        button.dataset.active === "true"
+      );
+    }
+
+    if (action === "assign-trainers") {
+      return renderTrainerAssignment(button.dataset.id);
+    }
+
+    if (action === "remove-trainer") {
+      return removeTrainer(
+        button.dataset.classId,
+        button.dataset.trainerId
+      );
+    }
+
+    if (action === "cancel-classes") return renderClasses();
 
     if (action === "delete-student") {
       if (!isAdmin) {
@@ -1158,15 +1896,65 @@
       return manageAccount(button.dataset.id, role, active);
     }
 
-    if (action === "upload-photo") {
-      return uploadProfilePhoto();
-    }
+    if (action === "upload-photo") return uploadProfilePhoto();
   });
 
+  // =========================================================
   // FORMULÁRIOS INTERNOS
+  // =========================================================
 
   pageContent.addEventListener("submit", async event => {
     const form = event.target;
+
+    if (form.id === "level-form") {
+      event.preventDefault();
+      if (!isAdmin) return;
+      return saveLevelForm(form);
+    }
+
+    if (form.id === "class-form") {
+      event.preventDefault();
+      if (!isAdmin) return;
+      return saveClassForm(form);
+    }
+
+    if (form.id === "assign-trainer-form") {
+      event.preventDefault();
+      if (!isAdmin) return;
+
+      const fd = new FormData(form);
+      const classId = String(fd.get("class_id"));
+      const trainerId = String(fd.get("trainer_id"));
+
+      const msg = $("assign-message");
+
+      if (!classId || !trainerId) {
+        msg.textContent = "Selecciona um formador.";
+        return;
+      }
+
+      const submit = form.querySelector('[type="submit"]');
+      submit.disabled = true;
+      msg.textContent = "A atribuir...";
+
+      const { error } = await supabase
+        .from("class_trainers")
+        .insert({
+          class_id: classId,
+          trainer_id: trainerId
+        });
+
+      submit.disabled = false;
+
+      if (error) {
+        msg.textContent =
+          "Não foi possível atribuir o formador: " + error.message;
+        return;
+      }
+
+      alert("Formador atribuído com sucesso.");
+      return renderClasses();
+    }
 
     if (form.id === "student-form") {
       event.preventDefault();
@@ -1299,7 +2087,9 @@
     }
   });
 
+  // =========================================================
   // FOTOGRAFIA DO PERFIL
+  // =========================================================
 
   async function uploadProfilePhoto() {
     const input = $("profile-photo");
@@ -1390,7 +2180,9 @@
     msg.textContent = "Fotografia actualizada.";
   }
 
-  // FORMULÁRIOS DE AUTENTICAÇÃO
+  // =========================================================
+  // AUTENTICAÇÃO
+  // =========================================================
 
   document.querySelectorAll("[data-auth-view]").forEach(btn => {
     btn.addEventListener("click", () => {
@@ -1553,7 +2345,9 @@
     showLogin("Palavra-passe alterada com sucesso.");
   });
 
+  // =========================================================
   // CONFIGURAÇÃO E CLIENTE SUPABASE
+  // =========================================================
 
   if (!window.supabase || !configReady()) {
     showLogin(

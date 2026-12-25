@@ -5,29 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#102b46">
   <title>SGP-SEC | Super English Center</title>
-  <link rel="stylesheet" href="styles.css?v=7">
-  <style>
-    /* Logótipo oficial SEC: usar a mesma imagem, sem recorte ou redesenho. */
-    .sec-logo { display:block; object-fit:contain; }
-    .login-logo { width:132px; height:132px; margin:0 auto 12px; }
-    .side-brand-logo { width:54px; height:54px; flex:0 0 54px; border-radius:12px; }
-    .topbar-logo { width:64px; height:64px; border-radius:50%; object-fit:contain; }
-    .welcome-icon {
-      background-image:url('logo-sec.png');
-      background-position:center;
-      background-repeat:no-repeat;
-      background-size:contain;
-      color:transparent !important;
-      font-size:0 !important;
-      line-height:0 !important;
-    }
-    .welcome-icon::before, .welcome-icon::after { content:none !important; }
-    @media (max-width:600px) {
-      .login-logo { width:112px; height:112px; }
-      .side-brand-logo { width:48px; height:48px; flex-basis:48px; }
-      .topbar-logo { width:56px; height:56px; }
-    }
-  </style>
+  <link rel="stylesheet" href="styles.css?v=8">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer src="config.js"></script>
   <script defer src="app.js"></script>
@@ -54,7 +32,7 @@
   <div id="app-screen" class="app-shell" hidden>
     <aside class="sidebar" id="sidebar">
       <div class="side-brand">
-        <img class="sec-logo side-brand-logo" src="logo-sec.png" alt="Logótipo SEC">
+        <img class="sec-logo side-brand-logo" src="logo-sec.png" alt="Logótipo oficial SEC">
         <div><strong>SGP-SEC</strong><small>Learning by Doing</small></div>
       </div>
       <nav class="nav-list" aria-label="Navegação principal">
@@ -76,123 +54,7 @@
       <header class="topbar">
         <button id="menu-toggle" class="menu-toggle" aria-label="Abrir menu">☰</button>
         <div><span class="eyebrow">SUPER ENGLISH CENTER</span><h2 id="page-title">Visão geral</h2></div>
-        <div class="user-chip"><img class="sec-logo topbar-logo" src="logo-sec.png" alt="Logótipo SEC"><span id="user-email">Utilizador</span></div>
-      </header>
-      <section id="page-content" class="content"></section>
-    </main>
-  </div>
-</body>
-</html>
-
-  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script defer src="config.js"></script>
-  <script defer src="app.js"></script>
-</head>
-<body>
-  <div id="login-screen" class="login-wrap">
-    <section class="login-card">
-      <img class="sec-logo sec-logo-login" src="logo-sec.png" alt="Logótipo oficial do Super English Center">
-      <p class="eyebrow">SUPER ENGLISH CENTER</p>
-      <h1>SGP-SEC</h1>
-      <p class="muted">Sistema de Gestão Pedagógica</p>
-
-      <form id="login-form">
-        <label for="email">E-mail</label>
-        <input id="email" type="email" autocomplete="username" placeholder="O teu e-mail" required>
-        <label for="password">Palavra-passe</label>
-        <input id="password" type="password" autocomplete="current-password" placeholder="A tua palavra-passe" required>
-        <button class="primary-btn" type="submit">Iniciar sessão</button>
-        <p id="login-message" class="message" aria-live="polite"></p>
-      </form>
-
-      <div class="auth-extra">
-        <button type="button" class="auth-link" data-auth-view="signup">Criar conta</button>
-        <button type="button" class="auth-link" data-auth-view="forgot">Esqueci a palavra-passe</button>
-      </div>
-
-      <section id="signup-panel" class="auth-panel" hidden>
-        <h3>Pedido de criação de conta</h3>
-        <form id="signup-form">
-          <label for="signup-name">Nome completo</label>
-          <input id="signup-name" name="full_name" autocomplete="name" required>
-          <label for="signup-email">E-mail</label>
-          <input id="signup-email" name="email" type="email" autocomplete="email" required>
-          <label for="signup-role">Pretendo uma conta de</label>
-          <select id="signup-role" name="requested_role" required>
-            <option value="trainer">Formador</option>
-            <option value="director">Director</option>
-          </select>
-          <label for="signup-password">Palavra-passe</label>
-          <input id="signup-password" name="password" type="password" minlength="8" autocomplete="new-password" required>
-          <label for="signup-confirm">Confirmar palavra-passe</label>
-          <input id="signup-confirm" name="confirm_password" type="password" minlength="8" autocomplete="new-password" required>
-          <button class="primary-btn" type="submit">Enviar pedido</button>
-          <p id="signup-message" class="inline-message" aria-live="polite"></p>
-        </form>
-      </section>
-
-      <section id="forgot-panel" class="auth-panel" hidden>
-        <h3>Recuperar palavra-passe</h3>
-        <form id="forgot-form">
-          <label for="forgot-email">E-mail da tua conta</label>
-          <input id="forgot-email" type="email" autocomplete="email" required>
-          <button class="primary-btn" type="submit">Enviar ligação de recuperação</button>
-          <p id="forgot-message" class="inline-message" aria-live="polite"></p>
-        </form>
-      </section>
-
-      <section id="reset-panel" class="auth-panel" hidden>
-        <h3>Definir nova palavra-passe</h3>
-        <form id="reset-form">
-          <label for="reset-password">Nova palavra-passe</label>
-          <input id="reset-password" type="password" minlength="8" autocomplete="new-password" required>
-          <label for="reset-confirm">Confirmar nova palavra-passe</label>
-          <input id="reset-confirm" type="password" minlength="8" autocomplete="new-password" required>
-          <button class="primary-btn" type="submit">Guardar nova palavra-passe</button>
-          <p id="reset-message" class="inline-message" aria-live="polite"></p>
-        </form>
-      </section>
-
-      <p class="login-foot">Learning by Doing</p>
-    </section>
-  </div>
-
-  <div id="app-screen" class="app-shell" hidden>
-    <aside class="sidebar" id="sidebar">
-      <div class="side-brand">
-        <img class="sec-logo sec-logo-sidebar" src="logo-sec.png" alt="Logótipo oficial do Super English Center">
-        <div><strong>SGP-SEC</strong><small>Learning by Doing</small></div>
-      </div>
-      <div id="sidebar-identity" class="account-card" style="margin:12px;padding:12px">
-        <strong id="sidebar-user-name">Utilizador</strong><br>
-        <small id="sidebar-user-role">Perfil</small>
-      </div>
-      <nav class="nav-list" aria-label="Navegação principal">
-        <button class="nav-item active" data-page="overview">▦ <span>Visão geral</span></button>
-        <button class="nav-item" data-page="students">♙ <span>Estudantes</span></button>
-        <button class="nav-item" data-page="classes">▤ <span>Turmas</span></button>
-        <button class="nav-item" data-page="enrollments">＋ <span>Matrículas</span></button>
-        <button class="nav-item" data-page="attendance">✓ <span>Assiduidade</span></button>
-        <button class="nav-item" data-page="payments">◇ <span>Pagamentos</span></button>
-        <button class="nav-item" data-page="reports">▥ <span>Relatórios</span></button>
-        <button class="nav-item" data-page="accounts" id="accounts-nav" hidden>♧ <span>Contas de utilizadores</span></button>
-        <button class="nav-item" data-page="profile">⚙ <span>Meu perfil</span></button>
-        <button class="nav-item" data-page="recovery" id="recovery-nav" hidden>↺ <span>Recuperação de dados</span></button>
-      </nav>
-      <div class="sidebar-bottom">
-        <span class="status-dot"></span><span>Ligação à aplicação</span>
-        <button id="logout-btn" class="logout-btn">Terminar sessão</button>
-      </div>
-    </aside>
-
-    <main class="main-area">
-      <header class="topbar">
-        <button id="menu-toggle" class="menu-toggle" aria-label="Abrir menu">☰</button>
-        <div><span class="eyebrow">SUPER ENGLISH CENTER</span><h2 id="page-title">Visão geral</h2></div>
-        <div class="user-chip">
-          <span class="avatar" id="top-avatar">SEC</span>
-          <span class="user-identity"><strong id="user-email">Utilizador</strong><small id="user-role">Perfil</small></span>
-        </div>
+        <div class="user-chip"><img class="sec-logo topbar-logo" src="logo-sec.png" alt="Logótipo oficial SEC"><span id="user-email">Utilizador</span></div>
       </header>
       <section id="page-content" class="content"></section>
     </main>

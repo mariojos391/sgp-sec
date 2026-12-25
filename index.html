@@ -7,7 +7,168 @@
   <meta name="theme-color" content="#102b46">
   <title>SGP-SEC | Super English Center</title>
 
-  <link rel="stylesheet" href="styles.css?v=9">
+  <link rel="stylesheet" href="styles.css?v=10">
+
+  <style>
+    [hidden] { display: none !important; }
+
+    .auth-extra {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .auth-link {
+      padding: 6px 0;
+      border: 0;
+      background: none;
+      color: #17639a;
+      text-decoration: underline;
+      cursor: pointer;
+      font: inherit;
+      font-size: 13px;
+    }
+
+    .auth-panel {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid #dce3e9;
+      text-align: left;
+    }
+
+    .auth-panel h3 {
+      margin: 0 0 12px;
+      color: #102b46;
+      font-size: 17px;
+    }
+
+    .auth-panel label {
+      display: block;
+      margin: 10px 0 5px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .auth-panel input,
+    .auth-panel select {
+      width: 100%;
+      min-height: 42px;
+      padding: 10px 12px;
+      box-sizing: border-box;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+    }
+
+    .inline-message {
+      margin: 10px 0;
+      color: #526273;
+      font-size: 13px;
+    }
+
+    .login-logo {
+      display: block;
+      width: 150px;
+      height: 150px;
+      max-width: 65%;
+      margin: 0 auto 18px;
+      object-fit: contain;
+    }
+
+    .sidebar-logo {
+      display: block;
+      width: 54px;
+      height: 54px;
+      flex: 0 0 54px;
+      object-fit: contain;
+      background: white;
+      border-radius: 50%;
+    }
+
+    .side-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .account-card {
+      margin: 12px 0;
+      padding: 12px;
+      border: 1px solid rgba(255,255,255,.15);
+      border-radius: 10px;
+      background: rgba(255,255,255,.08);
+      color: white;
+    }
+
+    .account-card small {
+      color: #c5d4e3;
+    }
+
+    .user-chip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .user-identity {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .user-identity strong,
+    .user-identity small {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .user-identity small {
+      color: #687887;
+    }
+
+    #top-avatar {
+      display: block;
+      width: 38px;
+      height: 38px;
+      flex: 0 0 38px;
+      border-radius: 50%;
+      object-fit: contain;
+      background: white;
+    }
+
+    .welcome-logo {
+      width: 108px;
+      height: 108px;
+      object-fit: contain;
+      border-radius: 14px;
+      background: white;
+    }
+
+    @media (max-width: 600px) {
+      .auth-extra {
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .login-logo {
+        width: 125px;
+        height: 125px;
+      }
+
+      .user-identity {
+        max-width: 125px;
+      }
+
+      .sidebar-logo {
+        width: 46px;
+        height: 46px;
+        flex-basis: 46px;
+      }
+    }
+  </style>
 
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer src="config.js"></script>
@@ -16,7 +177,7 @@
 
 <body>
 
-  <!-- ECRÃ DE INÍCIO DE SESSÃO -->
+  <!-- LOGIN -->
   <div id="login-screen" class="login-wrap">
     <section class="login-card">
 
@@ -31,7 +192,6 @@
       <p class="muted">Sistema de Gestão Pedagógica</p>
 
       <form id="login-form">
-
         <label for="email">E-mail</label>
         <input
           id="email"
@@ -54,13 +214,126 @@
           Iniciar sessão
         </button>
 
-        <p
-          id="login-message"
-          class="message"
-          aria-live="polite"
-        ></p>
-
+        <p id="login-message" class="message" aria-live="polite"></p>
       </form>
+
+      <div class="auth-extra">
+        <button type="button" class="auth-link" data-auth-view="signup">
+          Criar conta
+        </button>
+
+        <button type="button" class="auth-link" data-auth-view="forgot">
+          Esqueci a palavra-passe
+        </button>
+      </div>
+
+      <!-- CRIAÇÃO DE CONTA -->
+      <section id="signup-panel" class="auth-panel" hidden>
+        <h3>Pedido de criação de conta</h3>
+
+        <form id="signup-form">
+          <label for="signup-name">Nome completo</label>
+          <input
+            id="signup-name"
+            name="full_name"
+            autocomplete="name"
+            required
+          >
+
+          <label for="signup-email">E-mail</label>
+          <input
+            id="signup-email"
+            name="email"
+            type="email"
+            autocomplete="email"
+            required
+          >
+
+          <label for="signup-role">Pretendo uma conta de</label>
+          <select id="signup-role" name="requested_role" required>
+            <option value="trainer">Formador</option>
+            <option value="director">Director</option>
+          </select>
+
+          <label for="signup-password">Palavra-passe</label>
+          <input
+            id="signup-password"
+            name="password"
+            type="password"
+            minlength="8"
+            autocomplete="new-password"
+            required
+          >
+
+          <label for="signup-confirm">Confirmar palavra-passe</label>
+          <input
+            id="signup-confirm"
+            name="confirm_password"
+            type="password"
+            minlength="8"
+            autocomplete="new-password"
+            required
+          >
+
+          <button class="primary-btn" type="submit">
+            Enviar pedido
+          </button>
+
+          <p id="signup-message" class="inline-message" aria-live="polite"></p>
+        </form>
+      </section>
+
+      <!-- RECUPERAÇÃO DE PALAVRA-PASSE -->
+      <section id="forgot-panel" class="auth-panel" hidden>
+        <h3>Recuperar palavra-passe</h3>
+
+        <form id="forgot-form">
+          <label for="forgot-email">E-mail da tua conta</label>
+          <input
+            id="forgot-email"
+            type="email"
+            autocomplete="email"
+            required
+          >
+
+          <button class="primary-btn" type="submit">
+            Enviar ligação de recuperação
+          </button>
+
+          <p id="forgot-message" class="inline-message" aria-live="polite"></p>
+        </form>
+      </section>
+
+      <!-- DEFINIR NOVA PALAVRA-PASSE -->
+      <section id="reset-panel" class="auth-panel" hidden>
+        <h3>Definir nova palavra-passe</h3>
+
+        <form id="reset-form">
+          <label for="reset-password">Nova palavra-passe</label>
+          <input
+            id="reset-password"
+            type="password"
+            minlength="8"
+            autocomplete="new-password"
+            required
+          >
+
+          <label for="reset-confirm">Confirmar nova palavra-passe</label>
+          <input
+            id="reset-confirm"
+            type="password"
+            minlength="8"
+            autocomplete="new-password"
+            required
+          >
+
+          <button class="primary-btn" type="submit">
+            Guardar nova palavra-passe
+          </button>
+
+          <p id="reset-message" class="inline-message" aria-live="polite"></p>
+        </form>
+      </section>
 
       <p class="login-foot">Learning by Doing</p>
 
@@ -68,17 +341,15 @@
   </div>
 
 
-  <!-- APLICAÇÃO PRINCIPAL -->
+  <!-- APLICAÇÃO -->
   <div id="app-screen" class="app-shell" hidden>
 
-    <!-- MENU LATERAL -->
     <aside class="sidebar" id="sidebar">
 
       <div class="side-brand">
-
         <img
           src="logo-sec.png"
-          alt="Logótipo SEC"
+          alt="Logótipo oficial SEC"
           class="sidebar-logo"
         >
 
@@ -86,9 +357,16 @@
           <strong>SGP-SEC</strong>
           <small>Learning by Doing</small>
         </div>
-
       </div>
 
+      <!-- IDENTIDADE DO UTILIZADOR -->
+      <div id="sidebar-identity" class="account-card">
+        <strong id="sidebar-user-name">Utilizador</strong>
+        <br>
+        <small id="sidebar-user-role">Perfil</small>
+      </div>
+
+      <!-- MENU -->
       <nav class="nav-list" aria-label="Navegação principal">
 
         <button class="nav-item active" data-page="overview">
@@ -119,26 +397,45 @@
           ▥ <span>Relatórios</span>
         </button>
 
+        <button
+          class="nav-item"
+          data-page="accounts"
+          id="accounts-nav"
+          hidden
+        >
+          ♧ <span>Contas de utilizadores</span>
+        </button>
+
+        <button class="nav-item" data-page="profile">
+          ⚙ <span>Meu perfil</span>
+        </button>
+
+        <button
+          class="nav-item"
+          data-page="recovery"
+          id="recovery-nav"
+          hidden
+        >
+          ↺ <span>Recuperação de dados</span>
+        </button>
+
       </nav>
 
       <div class="sidebar-bottom">
-
         <span class="status-dot"></span>
         <span>Ligação à aplicação</span>
 
         <button id="logout-btn" class="logout-btn">
           Terminar sessão
         </button>
-
       </div>
 
     </aside>
 
 
-    <!-- ÁREA PRINCIPAL -->
+    <!-- CONTEÚDO PRINCIPAL -->
     <main class="main-area">
 
-      <!-- CABEÇALHO -->
       <header class="topbar">
 
         <button
@@ -149,31 +446,25 @@
           ☰
         </button>
 
-        <div class="topbar-heading">
+        <div>
           <span class="eyebrow">SUPER ENGLISH CENTER</span>
           <h2 id="page-title">Visão geral</h2>
         </div>
 
         <div class="user-chip">
 
-          <img
-            src="logo-sec.png"
-            alt="SEC"
-            class="header-logo"
-          >
+          <span class="avatar" id="top-avatar">SEC</span>
 
-          <span id="user-email">Utilizador</span>
+          <span class="user-identity">
+            <strong id="user-email">Utilizador</strong>
+            <small id="user-role">Perfil</small>
+          </span>
 
         </div>
 
       </header>
 
-
-      <!-- CONTEÚDO DINÂMICO -->
-      <section
-        id="page-content"
-        class="content"
-      ></section>
+      <section id="page-content" class="content"></section>
 
     </main>
 

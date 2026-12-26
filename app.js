@@ -350,13 +350,15 @@
     classesCache = classesResult.data || [];
     classTrainersCache = assignmentsResult.data || [];
 
-    if (isAdmin) {
+    // Administrador e Director precisam dos nomes dos formadores.
+    if (
+      isAdmin ||
+      currentProfile?.role === "director"
+    ) {
       const trainersResult = await supabase
         .from("profiles")
         .select("id,full_name,role,active,approval_status")
         .eq("role", "trainer")
-        .eq("active", true)
-        .eq("approval_status", "approved")
         .order("full_name", { ascending: true });
 
       if (trainersResult.error) {
@@ -366,6 +368,8 @@
       }
 
       trainersCache = trainersResult.data || [];
+    } else {
+      trainersCache = [];
     }
 
     $("classes-message").textContent =
@@ -496,7 +500,7 @@
                   t => t.id === a.trainer_id
                 );
 
-                return trainer?.full_name || "Formador atribuído";
+                return trainer?.full_name || "Nome indisponível";
               });
 
               return `
@@ -532,6 +536,15 @@
                         data-active="${c.active}"
                       >
                         ${c.active ? "Desactivar" : "Activar"}
+                      </button>
+
+                      <button
+                        type="button"
+                        data-action="delete-class"
+                        data-id="${escapeHTML(c.id)}"
+                        class="btn-danger"
+                      >
+                        Eliminar definitivamente
                       </button>
                     </td>
                   ` : ""}
@@ -704,7 +717,9 @@
       <div class="account-card">
         <h3>Adicionar formador</h3>
 
-        ${trainersCache.length ? `
+        ${trainersCache.filter(t =>
+          t.active === true && t.approval_status === "approved"
+        ).length ? `
           <form id="assign-trainer-form">
             <input type="hidden" name="class_id" value="${escapeHTML(classId)}">
 
@@ -714,7 +729,11 @@
                 <option value="">Selecciona um formador</option>
 
                 ${trainersCache
-                  .filter(t => !assignedIds.includes(t.id))
+                  .filter(t =>
+                    t.active === true &&
+                    t.approval_status === "approved" &&
+                    !assignedIds.includes(t.id)
+                  )
                   .map(t => `
                     <option value="${escapeHTML(t.id)}">
                       ${escapeHTML(t.full_name)}
@@ -819,6 +838,19 @@
       return;
     }
 
+    const duplicate = classesCache.some(c =>
+      c.id !== id &&
+      c.level_id === payload.level_id &&
+      c.class_name === payload.class_name &&
+      c.shift === payload.shift
+    );
+
+    if (duplicate) {
+      msg.textContent =
+        "Já existe uma turma com este nível, designação e turno.";
+      return;
+    }
+
     const button = form.querySelector('[type="submit"]');
     button.disabled = true;
     msg.textContent = "A guardar...";
@@ -882,6 +914,81 @@
     }
 
     renderClasses();
+  }
+
+  async function deleteClassPermanently(id) {
+    if (!isAdmin) {
+      alert("Apenas o Administrador pode eliminar turmas.");
+      return;
+    }
+
+    const cls = classesCache.find(c => c.id === id);
+    if (!cls) return;
+
+    const level = levelsCache.find(l => l.id === cls.level_id);
+    const description =
+      `${level?.name || "Nível"} · Turma ${cls.class_name} · ${cls.shift}`;
+
+    const firstConfirmation = confirm(
+      `ATENÇÃO: ELIMINAÇÃO DEFINITIVA\n\n` +
+      `Turma: ${description}\n\n` +
+      "Serão eliminados permanentemente os registos associados, incluindo:\n" +
+      "• Matrículas e histórico das matrículas\n" +
+      "• Sessões e registos de assiduidade\n" +
+      "• Mensalidades e histórico financeiro\n" +
+      "• Pagamentos associados\n" +
+      "• Formadores atribuídos\n" +
+      "• Ocorrências ligadas à turma\n\n" +
+      "Os cadastros permanentes dos estudantes e as contas dos formadores serão preservados.\n\n" +
+      "Esta operação NÃO pode ser desfeita.\n\n" +
+      "Queres continuar?"
+    );
+
+    if (!firstConfirmation) return;
+
+    const secondConfirmation = prompt(
+      `Para confirmar a eliminação definitiva de "${description}", escreve ELIMINAR:`
+    );
+
+    if (secondConfirmation !== "ELIMINAR") {
+      alert("Operação cancelada. A turma não foi eliminada.");
+      return;
+    }
+
+    const button = document.querySelector(
+      `[data-action="delete-class"][data-id="${CSS.escape(id)}"]`
+    );
+
+    if (button) {
+      button.disabled = true;
+      button.textContent = "A eliminar...";
+    }
+
+    const { error } = await supabase.rpc(
+      "delete_class_permanently",
+      { p_class_id: id }
+    );
+
+    if (error) {
+      alert(
+        "Não foi possível eliminar a turma.\n\n" +
+        error.message
+      );
+
+      if (button) {
+        button.disabled = false;
+        button.textContent = "Eliminar definitivamente";
+      }
+
+      return;
+    }
+
+    alert(
+      "Turma eliminada definitivamente.\n\n" +
+      "Os cadastros permanentes dos estudantes foram preservados."
+    );
+
+    return renderClasses();
   }
 
   async function removeTrainer(classId, trainerId) {
@@ -1787,6 +1894,10 @@
         button.dataset.id,
         button.dataset.active === "true"
       );
+    }
+
+    if (action === "delete-class") {
+      return deleteClassPermanently(button.dataset.id);
     }
 
     if (action === "assign-trainers") {
